@@ -1,4 +1,3 @@
-
 // Configuración general de contacto, almacenamiento local y preferencias de movimiento
 const URUBO_WHATSAPP = "59176848634";
 const URUBO_EMAIL = "colegiourubo@gmail.com";
@@ -279,6 +278,21 @@ const galleryCards = document.querySelectorAll(".gallery-item");
 const lightboxModal = document.getElementById("lightboxModal");
 
 if (filterButtons.length > 0 && galleryCards.length > 0) {
+  const activeFilterClasses = [
+    "bg-urubo-blue",
+    "text-white",
+    "dark:bg-urubo-amber",
+    "dark:text-urubo-navy",
+    "border-transparent"
+  ];
+  const inactiveFilterClasses = [
+    "border-slate-300",
+    "dark:border-slate-600",
+    "text-slate-700",
+    "dark:text-slate-200",
+    "hover:border-urubo-primary"
+  ];
+
   filterButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const category = btn.dataset.filter;
@@ -286,11 +300,8 @@ if (filterButtons.length > 0 && galleryCards.length > 0) {
       filterButtons.forEach((b) => {
         const active = b === btn;
         b.setAttribute("aria-pressed", String(active));
-        b.classList.toggle("bg-urubo-blue", active);
-        b.classList.toggle("text-white", active);
-        b.classList.toggle("dark:bg-urubo-amber", active);
-        b.classList.toggle("dark:text-urubo-navy", active);
-        b.classList.toggle("border-transparent", active);
+        activeFilterClasses.forEach((cls) => b.classList.toggle(cls, active));
+        inactiveFilterClasses.forEach((cls) => b.classList.toggle(cls, !active));
       });
 
       galleryCards.forEach((card) => {
@@ -309,8 +320,9 @@ if (lightboxModal) {
   const closeBtn = document.getElementById("lightboxClose");
   let lastTrigger = null;
 
-  const openLightbox = (card) => {
-    lastTrigger = card;
+  const openLightbox = (card, trigger) => {
+    if (!card) return;
+    lastTrigger = trigger || null;
     const img = card.querySelector("img");
     modalImg.src = img.getAttribute("src");
     modalImg.alt = img.getAttribute("alt");
@@ -334,7 +346,7 @@ if (lightboxModal) {
 
   document.querySelectorAll(".gallery-trigger").forEach((trigger) => {
     trigger.addEventListener("click", () => {
-      openLightbox(trigger.closest(".gallery-item"));
+      openLightbox(trigger.closest(".gallery-item"), trigger);
     });
   });
 
@@ -395,10 +407,12 @@ async function saveConsultationToDB(record) {
     });
 
     if (!response.ok) {
+      console.warn(`[Urubó] Error al guardar en Supabase (HTTP ${response.status}). Se usó respaldo local.`);
       return { mode: "local-fallback", ok: false, status: response.status };
     }
     return { mode: "supabase", ok: true };
   } catch (err) {
+    console.warn("[Urubó] No se pudo conectar con Supabase. Se usó respaldo local.", err);
     return { mode: "local-fallback", ok: false };
   }
 }
@@ -501,7 +515,7 @@ if (enrollModal) {
       e.preventDefault();
       const parentName = document.getElementById("enrollName").value.trim();
       const phone = document.getElementById("enrollPhone").value.trim();
-      const program = enrollProgram.value;
+      const program = enrollProgram.value.trim() || "Consulta general de inscripción";
       const shift = document.getElementById("enrollShift").value;
 
       if (parentName.length < 2) {
@@ -534,11 +548,16 @@ if (enrollModal) {
       const waUrl = `https://wa.me/${URUBO_WHATSAPP}?text=${encodeURIComponent(text)}`;
       window.open(waUrl, "_blank", "noopener,noreferrer");
 
-      enrollStatus.textContent =
-        dbRes.mode === "supabase"
-          ? "✓ Preinscripción guardada en Supabase (PostgreSQL) y abierta en WhatsApp."
-          : "✓ Preinscripción registrada y abierta en WhatsApp (+591 76848634).";
+      if (dbRes.mode === "supabase") {
+        enrollStatus.textContent = "✓ Preinscripción guardada en Supabase (PostgreSQL) y abierta en WhatsApp.";
+      } else if (dbRes.mode === "local-fallback") {
+        enrollStatus.textContent = "✓ Guardada en respaldo local (sin conexión con Supabase) y abierta en WhatsApp (+591 76848634).";
+      } else {
+        enrollStatus.textContent = "✓ Preinscripción registrada en historial local y abierta en WhatsApp (+591 76848634).";
+      }
+
       enrollForm.reset();
+      enrollProgram.value = program;
     });
   }
 }
@@ -657,7 +676,9 @@ if (contactForm) {
     const dbNote =
       dbRes.mode === "supabase"
         ? "Guardado en Supabase (PostgreSQL)"
-        : "Registrado en el historial local (listo para conectar Supabase)";
+        : dbRes.mode === "local-fallback"
+          ? "Guardado en respaldo local (no se pudo conectar con Supabase en este momento)"
+          : "Registrado en el historial local (Supabase no configurado)";
 
     if (canal === "correo") {
       const subject = `Consulta web (${nivel}) — Unidad Educativa Privada Urubó`;
