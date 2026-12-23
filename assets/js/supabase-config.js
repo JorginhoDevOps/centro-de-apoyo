@@ -1,12 +1,11 @@
 /* ==========================================================================
    Configuración de conexión a Supabase (PostgreSQL en la nube)
-   Funciona tanto en XAMPP (local) como en Vercel (producción).
+   Funciona tanto en entorno local (XAMPP / servidor estático) como en Vercel.
 
-   Para activar el guardado real en tu base de datos PostgreSQL:
-   1. Ejecuta el archivo supabase/schema.sql en tu proyecto de Supabase.
-   2. Reemplaza las dos cadenas vacías con tu Project URL y tu anon public key
-      (Settings -> API en el panel de Supabase).
-   Mientras estén vacías, el formulario funciona en modo respaldo local + WhatsApp.
+   Requisitos:
+   1. Ejecutar supabase/schema.sql en el SQL Editor del proyecto Supabase.
+   2. Configurar Project URL y publishable/anon key pública (Settings -> API).
+   Si url o anonKey quedan vacías, el formulario funciona en modo respaldo local.
    ========================================================================== */
 window.URUBO_SUPABASE = {
   url: "https://mxhtbtikbbqdifqktyeb.supabase.co",
